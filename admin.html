@@ -29,7 +29,7 @@
   </div>
   <p class="err" id="panelErr"></p>
   <div class="scroll"><table>
-    <thead><tr><th>الاسم</th><th>الرقم القومي</th><th>الحالة</th><th>الدرجة</th><th>الموبايل</th><th>الإقامة</th><th>الخبرة</th><th>الميلاد</th><th>وقت البدء</th></tr></thead>
+    <thead><tr><th>الاسم</th><th>الرقم القومي</th><th>الحالة</th><th>قعد قد إيه</th><th>التقييم</th><th>الموبايل</th><th>الإقامة</th><th>الخبرة</th><th>الميلاد</th><th>وقت البدء</th></tr></thead>
     <tbody id="list"></tbody>
   </table></div>
 </main>
@@ -37,16 +37,26 @@
 <main class="card wide hidden" id="details">
   <div class="row"><button class="ghost" id="back">رجوع</button><button id="exportOne">تنزيل إجاباته (CSV)</button><button class="danger" id="reset">مسح المحاولة (إعادة الاختبار)</button></div>
   <h1 id="who"></h1>
+  <p class="sub" id="info"></p>
   <div class="scroll"><table>
-    <thead><tr><th>#</th><th>القسم</th><th>السؤال</th><th>إجابته</th><th>الصحيحة</th><th>النتيجة</th><th>الثواني</th></tr></thead>
+    <thead><tr><th>#</th><th>القسم</th><th>السؤال</th><th>إجابته</th><th>الحالة</th><th>الثواني</th></tr></thead>
     <tbody id="answers"></tbody>
   </table></div>
+  <h2>استمارة تقييم المتقدم</h2>
+  <div id="areas" class="areas"></div>
+  <p class="total" id="total"></p>
+  <label for="notes">ملاحظات لجنة التقييم</label>
+  <textarea id="notes" rows="3" maxlength="1000"></textarea>
+  <div class="row"><button id="save">حفظ التقييم</button><button class="ghost" id="copy">نسخ نتيجة التقييم</button></div>
+  <p class="sub" id="saved"></p>
 </main>
 
 <script src="scene.js"></script>
 <script src="config.js"></script>
 <script src="api.js"></script>
 <script>
+const AREAS = [['المعلومات الدينية والفقهية', 20], ['الأخلاق والتعامل الاجتماعي', 15], ['حل المشكلات', 20], ['التصرف في الطوارئ', 20], ['القيادة والسيطرة على المجموعة', 15], ['الأمانة والانضباط', 10]];
+const PASS = 70; // درجة النجاح
 let password = '', list = [], current = null, currentAnswers = [];
 function show(id) { ['login', 'panel', 'details'].forEach(s => $(s).classList.toggle('hidden', s !== id)); }
 function tr(cells) {
@@ -55,6 +65,29 @@ function tr(cells) {
   return row;
 }
 const date = d => d ? new Date(d).toLocaleString('ar-EG') : '';
+
+const duration = sec => {
+  const s = Math.round(Number(sec) || 0);
+  return `${Math.floor(s / 60)} د ${s % 60} ث`;
+};
+const inputs = AREAS.map(([name, max]) => {
+  const label = document.createElement('label'), input = document.createElement('input');
+  input.type = 'number'; input.min = 0; input.max = max;
+  input.oninput = () => {
+    if (input.value !== '') input.value = Math.min(max, Math.max(0, +input.value));
+    total();
+  };
+  label.append(`${name} (من ${max})`, input);
+  $('areas').append(label);
+  return input;
+});
+const scores = () => inputs.map(i => +i.value || 0);
+function total() {
+  const t = scores().reduce((a, b) => a + b, 0);
+  $('total').textContent = `النتيجة النهائية: ${t} / 100 — ${t >= PASS ? 'اجتاز التقييم' : 'لم يجتز التقييم'}`;
+  $('total').className = 'total ' + (t >= PASS ? 'good' : 'bad');
+  return t;
+}
 
 async function load() {
   list = (await api({ action: 'adminList', password })).list;
@@ -65,7 +98,7 @@ function draw() {
   const finished = list.filter(s => s.status === 'انتهى').length;
   $('stats').textContent = `الإجمالي: ${list.length} — خلصوا: ${finished} — جاري: ${list.length - finished}`;
   $('list').replaceChildren(...list.filter(s => s.name.includes(term) || s.id.includes(term)).map(s => {
-    const row = tr([s.name, s.id, s.status, `${s.score} / ${s.total}`, s.phone, s.city, s.experience, s.birth, date(s.start)]);
+    const row = tr([s.name, s.id, s.status, duration(s.duration), s.rating === null ? 'لم يُقيَّم' : `${s.rating} / 100`, s.phone, s.city, s.experience, s.birth, date(s.start)]);
     row.className = 'click';
     row.onclick = () => open(s);
     return row;
@@ -77,10 +110,15 @@ async function open(s) {
     const { answers } = await api({ action: 'adminDetails', password, id: s.id });
     current = s;
     currentAnswers = answers;
-    $('who').textContent = `${s.name} — ${s.score} / ${s.total} في الاختياري`;
+    $('who').textContent = s.name;
+    $('info').textContent = `قعد في الأسئلة: ${duration(s.duration)} — وصل للسؤال ${s.answeredCount} من ${s.total} — أجاب على ${answers.filter(x => x.result !== 'لم يجب').length}`;
+    inputs.forEach((input, i) => input.value = s.areas[i] ?? '');
+    $('notes').value = s.notes;
+    $('saved').textContent = '';
+    total();
     $('answers').replaceChildren(...answers.map(a => {
-      const row = tr([a.n, a.section, a.question, a.answer, a.correct, a.result, a.seconds]);
-      row.children[5].className = a.result === 'صح' ? 'good' : a.result === 'مقالي' ? '' : 'bad';
+      const row = tr([a.n, a.section, a.question, a.answer, a.result, a.seconds]);
+      row.children[4].className = a.result === 'لم يجب' ? 'bad' : 'good';
       return row;
     }));
     show('details');
@@ -94,6 +132,23 @@ $('loginForm').onsubmit = async e => {
   try { await load(); show('panel'); } catch (err) { $('loginErr').textContent = err.message; }
 };
 $('search').oninput = draw;
+$('save').onclick = async () => {
+  $('save').disabled = true;
+  $('saved').textContent = 'جاري الحفظ...';
+  try {
+    const res = await api({ action: 'adminRate', password, id: current.id, areas: scores(), notes: $('notes').value });
+    Object.assign(current, { rating: res.total, areas: scores(), notes: $('notes').value });
+    draw();
+    $('saved').textContent = 'تم حفظ التقييم ✓';
+  } catch (err) { $('saved').textContent = err.message; }
+  $('save').disabled = false;
+};
+$('copy').onclick = async () => {
+  const text = [`اسم المتقدم: ${current.name}`, ...AREAS.map(([n, max], i) => `${n}: ${scores()[i]} / ${max}`),
+    $('total').textContent, `المدة: ${duration(current.duration)}`, `ملاحظات اللجنة: ${$('notes').value}`].join('\n');
+  try { await navigator.clipboard.writeText(text); $('saved').textContent = 'تم النسخ ✓'; }
+  catch (e) { $('saved').textContent = 'المتصفح منع النسخ'; }
+};
 $('refresh').onclick = () => load().catch(e => $('panelErr').textContent = e.message);
 $('back').onclick = () => show('panel');
 $('reset').onclick = async () => {
@@ -109,11 +164,11 @@ function download(name, rows) {
   a.click();
 }
 $('export').onclick = () => download('نتائج الإشراف.csv',
-  [['الاسم', 'الرقم القومي', 'الحالة', 'الدرجة', 'من', 'الموبايل', 'الإقامة', 'الخبرة', 'الميلاد', 'وقت البدء']]
-    .concat(list.map(s => [s.name, `\t${s.id}`, s.status, s.score, s.total, `\t${s.phone}`, s.city, s.experience, s.birth, date(s.start)])));
+  [['الاسم', 'الرقم القومي', 'الحالة', 'المدة (ثانية)', 'التقييم من 100', ...AREAS.map(x => x[0]), 'ملاحظات', 'الموبايل', 'الإقامة', 'الخبرة', 'الميلاد', 'وقت البدء']]
+    .concat(list.map(s => [s.name, `\t${s.id}`, s.status, s.duration, s.rating ?? '', ...AREAS.map((x, i) => s.areas[i] ?? ''), s.notes, `\t${s.phone}`, s.city, s.experience, s.birth, date(s.start)])));
 $('exportOne').onclick = () => download(`إجابات ${current.name}.csv`,
-  [['#', 'القسم', 'السؤال', 'إجابته', 'الصحيحة', 'النتيجة', 'الثواني']]
-    .concat(currentAnswers.map(a => [a.n, a.section, a.question, /^[=+\-@]/.test(a.answer) ? `'${a.answer}` : a.answer, a.correct, a.result, a.seconds])));
+  [['#', 'القسم', 'السؤال', 'إجابته', 'الحالة', 'الثواني']]
+    .concat(currentAnswers.map(a => [a.n, a.section, a.question, /^[=+\-@]/.test(a.answer) ? `'${a.answer}` : a.answer, a.result, a.seconds])));
 </script>
 </body>
 </html>

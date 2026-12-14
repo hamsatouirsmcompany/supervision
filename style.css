@@ -104,6 +104,10 @@ tr.click:hover{background:#f4f7fb}
 @keyframes spin{to{transform:rotate(360deg)}}
 @keyframes lane{to{transform:translateX(72px)}}
 @media (max-width:700px){.mecca{width:62vw;height:34vh}.medina{width:40vw;height:26vh}.airport{display:none}}
+.areas{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:0 14px}
+.areas input{margin-top:6px}
+.total{text-align:center;font-size:1.25rem}
+h2{margin:28px 0 0;font-size:1.2rem}
 /* ===== التسجيل ===== */
 .route{margin:6px 0 4px}
 .track{position:relative;height:5px;margin:14px 16px;border-radius:5px;background:repeating-linear-gradient(90deg,#cdd6e3 0 8px,transparent 8px 14px)}
