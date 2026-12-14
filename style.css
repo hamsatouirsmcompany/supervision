@@ -1,5 +1,5 @@
 *{box-sizing:border-box}
-body{margin:0;font-family:'Cairo',Tahoma,sans-serif;background:#eef2f7;color:#14233b;min-height:100vh;padding:16px}
+body{margin:0;font-family:'Cairo',Tahoma,sans-serif;background:linear-gradient(160deg,#eef2fb,#fdf7df);background-attachment:fixed;color:#14233b;min-height:100vh;padding:16px}
 .card{background:#fff;border-radius:16px;box-shadow:0 8px 30px rgba(20,35,59,.09);max-width:520px;margin:24px auto;padding:24px}
 .wide{max-width:960px}
 h1{font-size:1.5rem;margin:0 0 4px;text-align:center}
@@ -8,7 +8,7 @@ label{display:block;font-weight:700;margin:14px 0 6px}
 textarea{width:100%;padding:12px;border:1.5px solid #cdd6e3;border-radius:10px;font:inherit;resize:vertical}
 #question{white-space:pre-line}
 input{width:100%;padding:12px;border:1.5px solid #cdd6e3;border-radius:10px;font:inherit}
-button{font:inherit;font-weight:700;border:0;border-radius:10px;padding:12px 18px;background:#1f4e99;color:#fff;cursor:pointer}
+button{font:inherit;font-weight:700;border:0;border-radius:10px;padding:12px 18px;background:#24418c;color:#fff;cursor:pointer}
 button:disabled{opacity:.5;cursor:default}
 button.block{width:100%;margin-top:18px}
 button.ghost{background:#e6ecf5;color:#14233b}
@@ -19,10 +19,10 @@ button.danger{background:#b3261e}
 .timer{font-size:1.6rem;font-weight:700;min-width:56px;height:56px;border-radius:50%;display:grid;place-items:center;background:#e6ecf5}
 .timer.low{background:#fde7e5;color:#b3261e}
 .bar{height:6px;background:#e6ecf5;border-radius:6px;overflow:hidden;margin:14px 0}
-.bar i{display:block;height:100%;background:#1f4e99}
+.bar i{display:block;height:100%;background:#24418c}
 #question{font-size:1.2rem;line-height:1.8}
 .opt{display:block;width:100%;text-align:right;background:#fff;color:#14233b;border:1.5px solid #cdd6e3;margin-top:10px}
-.opt.sel{border-color:#1f4e99;background:#e8f0fc}
+.opt.sel{border-color:#24418c;background:#e8f0fc}
 .scroll{overflow-x:auto}
 table{width:100%;border-collapse:collapse;margin-top:14px;font-size:.92rem}
 th,td{padding:10px 8px;border-bottom:1px solid #e3e9f2;text-align:right}
@@ -31,3 +31,35 @@ tr.click{cursor:pointer}
 tr.click:hover{background:#f4f7fb}
 .good{color:#1b7f3b;font-weight:700}
 .bad{color:#b3261e;font-weight:700}
+
+/* ===== اللوجو والحركة ===== */
+.card{border-top:5px solid #facb12;animation:rise .5s ease both}
+.logo{display:flex;justify-content:center;align-items:center;gap:14px;margin-bottom:12px}
+.logo .arch{height:104px}
+.logo .word{width:min(190px,52%);height:auto}
+.logo.small{gap:8px;margin-bottom:14px}
+.logo.small .arch{height:46px}
+.logo.small .word{width:92px}
+.logo.big .arch{height:170px}
+.logo.big .word{width:min(300px,55vw)}
+.logo .arch{animation:drop .9s cubic-bezier(.2,1.4,.4,1) both, float 3.5s ease-in-out 1s infinite}
+.logo .word{animation:reveal 1s ease .4s both}
+#splash{position:fixed;inset:0;background:#fff;display:grid;place-items:center;z-index:10;animation:fadeout .5s ease 1.6s forwards}
+.enter{animation:slide .25s ease both}
+.opt{transition:transform .15s,background .15s,border-color .15s}
+.opt:hover{transform:translateX(-4px)}
+.opt.sel{border-color:#facb12;background:#fff8db}
+.bar i{transition:width .4s;background:linear-gradient(90deg,#facb12,#24418c)}
+.timer.low{animation:pulse .7s ease infinite}
+.check{display:block;width:76px;margin:6px auto 12px;fill:none;stroke:#1b7f3b;stroke-width:4;stroke-linecap:round}
+.check circle,.check path{stroke-dasharray:160;stroke-dashoffset:160;animation:draw .8s ease .3s forwards}
+.check path{animation-delay:.9s}
+@keyframes rise{from{opacity:0;transform:translateY(24px)}}
+@keyframes drop{from{opacity:0;transform:translateY(-40px) scale(.7)}}
+@keyframes float{50%{transform:translateY(-6px)}}
+@keyframes reveal{from{opacity:0;clip-path:inset(0 0 0 100%)}to{opacity:1;clip-path:inset(0 0 0 0)}}
+@keyframes fadeout{to{opacity:0;visibility:hidden}}
+@keyframes slide{from{opacity:0;transform:translateX(-20px)}}
+@keyframes pulse{50%{transform:scale(1.12)}}
+@keyframes draw{to{stroke-dashoffset:0}}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important;animation-delay:0s!important;animation-iteration-count:1!important;transition:none!important}}

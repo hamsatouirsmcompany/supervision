@@ -8,7 +8,10 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
+<div id="splash" aria-hidden="true"><div class="logo big"><img class="arch" src="logo-arch.png" alt="همسة للسياحة"><img class="word" src="logo-text.png" alt=""></div></div>
+
 <main class="card" id="login">
+  <div class="logo "><img class="arch" src="logo-arch.png" alt="همسة للسياحة"><img class="word" src="logo-text.png" alt=""></div>
   <h1>اختبار الإشراف</h1>
   <p class="sub">سجل بياناتك لبدء الاختبار. كل سؤال له وقت محدد ومفيش رجوع.</p>
   <form id="loginForm">
@@ -22,6 +25,7 @@
 </main>
 
 <main class="card hidden" id="exam">
+  <div class="logo small"><img class="arch" src="logo-arch.png" alt="همسة للسياحة"><img class="word" src="logo-text.png" alt=""></div>
   <div class="row"><strong id="counter"></strong><div class="timer" id="timer"></div></div>
   <div class="bar"><i id="progress"></i></div>
   <p class="sub" id="section"></p>
@@ -33,13 +37,16 @@
 </main>
 
 <main class="card hidden" id="done">
-  <h1>تم إنهاء الاختبار ✅</h1>
+  <div class="logo "><img class="arch" src="logo-arch.png" alt="همسة للسياحة"><img class="word" src="logo-text.png" alt=""></div>
+  <svg class="check" viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="24"/><path d="M15 27l7 7 15-15"/></svg>
+  <h1>تم إنهاء الاختبار</h1>
   <p class="sub">شكراً، تم تسجيل إجاباتك.</p>
 </main>
 
 <script src="config.js"></script>
 <script src="api.js"></script>
 <script>
+setTimeout(() => $('splash').remove(), 2200);
 let state = null, choice = 0, ticker = null, sending = false;
 
 function show(id) { ['login', 'exam', 'done'].forEach(s => $(s).classList.toggle('hidden', s !== id)); }
@@ -61,6 +68,10 @@ function render(q) {
   if (q.done) return show('done');
   state = q; choice = 0;
   show('exam');
+  // حركة دخول السؤال
+  ['section', 'question', 'answer', 'options'].forEach(id => {
+    $(id).classList.remove('enter'); void $(id).offsetWidth; $(id).classList.add('enter');
+  });
   $('examErr').textContent = '';
   $('counter').textContent = `سؤال ${q.index + 1} من ${q.total}`;
   $('progress').style.width = `${(q.index / q.total) * 100}%`;
