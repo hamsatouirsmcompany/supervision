@@ -4,22 +4,48 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>اختبار الإشراف</title>
-<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Mada:wght@400;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <div id="splash" aria-hidden="true"><div class="logo big"><img class="arch" src="logo-arch.png" alt="همسة للسياحة"><img class="word" src="logo-text.png" alt=""></div></div>
 
 <main class="card" id="login">
-  <div class="logo "><img class="arch" src="logo-arch.png" alt="همسة للسياحة"><img class="word" src="logo-text.png" alt=""></div>
+  <div class="logo"><img class="arch" src="logo-arch.png" alt="همسة للسياحة"><img class="word" src="logo-text.png" alt=""></div>
   <h1>اختبار الإشراف</h1>
-  <p class="sub">سجل بياناتك لبدء الاختبار. كل سؤال له وقت محدد ومفيش رجوع.</p>
-  <form id="loginForm">
-    <label for="name">الاسم ثلاثي بالعربي</label>
-    <input id="name" autocomplete="name" required>
-    <label for="nid">الرقم القومي</label>
-    <input id="nid" inputmode="numeric" maxlength="14" dir="ltr" required>
-    <button class="block" id="startBtn">ابدأ الاختبار</button>
+  <p class="sub">رحلتك مع همسة بتبدأ من هنا</p>
+  <div class="route" aria-hidden="true">
+    <div class="track"><i id="fill"></i><span id="jet">✈</span></div>
+    <div class="stops"><b class="on">🪪 هويتك</b><b>🏠 بياناتك</b><b>🕋 التذكرة</b></div>
+  </div>
+  <form id="loginForm" novalidate>
+    <section class="step">
+      <label for="name">👤 الاسم ثلاثي بالعربي</label>
+      <input id="name" autocomplete="name" placeholder="مثال: محمد أحمد علي">
+      <label for="nid">🪪 الرقم القومي</label>
+      <input id="nid" inputmode="numeric" maxlength="14" dir="ltr" placeholder="14 رقم">
+      <label for="birth">🎂 تاريخ الميلاد (بيظهر من الرقم القومي)</label>
+      <input id="birth" readonly tabindex="-1" placeholder="—">
+    </section>
+    <section class="step hidden">
+      <label for="city">📍 محل الإقامة</label>
+      <input id="city" list="govs" placeholder="المحافظة أو المدينة"><datalist id="govs"><option value="القاهرة"><option value="الجيزة"><option value="الإسكندرية"><option value="القليوبية"><option value="الشرقية"><option value="الدقهلية"><option value="الغربية"><option value="المنوفية"><option value="البحيرة"><option value="كفر الشيخ"><option value="دمياط"><option value="بورسعيد"><option value="الإسماعيلية"><option value="السويس"><option value="الفيوم"><option value="بني سويف"><option value="المنيا"><option value="أسيوط"><option value="سوهاج"><option value="قنا"><option value="الأقصر"><option value="أسوان"><option value="مطروح"><option value="البحر الأحمر"><option value="الوادي الجديد"><option value="شمال سيناء"><option value="جنوب سيناء"></datalist>
+      <label for="phone">📱 رقم الهاتف</label>
+      <input id="phone" type="tel" inputmode="numeric" maxlength="11" dir="ltr" placeholder="01xxxxxxxxx">
+      <label for="exp">⭐ عدد سنين الخبرة</label>
+      <div class="stepper"><button type="button" class="ghost" data-d="1" aria-label="زيادة">+</button><input id="exp" inputmode="numeric" maxlength="2" value="0"><button type="button" class="ghost" data-d="-1" aria-label="نقص">−</button></div>
+    </section>
+    <section class="step hidden">
+      <div class="ticket">
+        <div class="t-head"><span>✈ بطاقة صعود المشرف</span><span>همسة للسياحة</span></div>
+        <div class="t-route"><span>القاهرة</span><em>✈ ـ ـ ـ ـ</em><span>مكة المكرمة</span></div>
+        <dl id="summary"></dl>
+        <div class="barcode"></div>
+      </div>
+      <label class="agree"><input type="checkbox" id="agree"> أقر بأن بياناتي صحيحة، وألتزم بتعليمات الشركة وسلامة المعتمرين.</label>
+      <p class="hint">بعد البدء: 20 سؤال، كل سؤال بوقت، ومفيش رجوع.</p>
+    </section>
+    <div class="nav"><button type="button" class="ghost hidden" id="prev">السابق</button><button id="startBtn">التالي</button></div>
   </form>
   <p class="err" id="loginErr"></p>
 </main>
@@ -43,6 +69,7 @@
   <p class="sub">شكراً، تم تسجيل إجاباتك.</p>
 </main>
 
+<script src="scene.js"></script>
 <script src="config.js"></script>
 <script src="api.js"></script>
 <script>
@@ -51,12 +78,68 @@ let state = null, choice = 0, ticker = null, sending = false;
 
 function show(id) { ['login', 'exam', 'done'].forEach(s => $(s).classList.toggle('hidden', s !== id)); }
 
+let step = 0;
+const steps = document.querySelectorAll('.step');
+const digits = v => v.replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).trim();
+
+function birthOf(id) {
+  if (!/^[23]\d{13}$/.test(id)) return '';
+  const y = (id[0] === '2' ? 1900 : 2000) + +id.substr(1, 2), m = +id.substr(3, 2), d = +id.substr(5, 2);
+  const date = new Date(y, m - 1, d);
+  return date.getMonth() === m - 1 && date.getDate() === d && date <= new Date() ? `${d}/${m}/${y}` : '';
+}
+$('nid').oninput = () => $('birth').value = birthOf(digits($('nid').value));
+
+document.querySelectorAll('.stepper button').forEach(b => b.onclick = () => {
+  $('exp').value = Math.min(50, Math.max(0, (+digits($('exp').value) || 0) + +b.dataset.d));
+});
+
+function check() {
+  if (step === 0) {
+    const name = $('name').value.trim().split(/\s+/);
+    if (name.length < 3 || !/^[ء-ْ ]+$/.test(name.join(' '))) return 'اكتب الاسم ثلاثي بالعربي';
+    if (!birthOf(digits($('nid').value))) return 'الرقم القومي غير صحيح';
+  }
+  if (step === 1) {
+    if (!$('city').value.trim()) return 'اكتب محل الإقامة';
+    if (!/^01[0125]\d{8}$/.test(digits($('phone').value))) return 'رقم الموبايل غير صحيح';
+    const e = digits($('exp').value);
+    if (!/^\d{1,2}$/.test(e) || +e > 50) return 'عدد سنين الخبرة غير صحيح';
+  }
+  if (step === 2 && !$('agree').checked) return 'لازم توافق على الإقرار';
+  return '';
+}
+
+function go(n) {
+  step = n;
+  steps.forEach((s, i) => s.classList.toggle('hidden', i !== n));
+  document.querySelectorAll('.stops b').forEach((b, i) => b.classList.toggle('on', i <= n));
+  $('fill').style.width = `${n * 50}%`;
+  $('jet').style.right = `${n * 50}%`;
+  $('prev').classList.toggle('hidden', n === 0);
+  $('startBtn').textContent = n === 2 ? 'ابدأ الرحلة ✈' : 'التالي';
+  $('loginErr').textContent = '';
+  if (n === 2) {
+    $('summary').replaceChildren(...[
+      ['المسافر', $('name').value], ['تاريخ الميلاد', $('birth').value], ['محل الإقامة', $('city').value],
+      ['الموبايل', digits($('phone').value)], ['سنين الخبرة', digits($('exp').value)]
+    ].map(([k, v]) => {
+      const div = document.createElement('div'), dt = document.createElement('dt'), dd = document.createElement('dd');
+      dt.textContent = k; dd.textContent = v; div.append(dt, dd); return div;
+    }));
+  }
+}
+$('prev').onclick = () => go(step - 1);
+
 $('loginForm').onsubmit = async e => {
   e.preventDefault();
-  $('loginErr').textContent = '';
+  const problem = check();
+  $('loginErr').textContent = problem;
+  if (problem) return;
+  if (step < 2) return go(step + 1);
   $('startBtn').disabled = true;
   try {
-    render(await api({ action: 'start', name: $('name').value, nationalId: $('nid').value }));
+    render(await api({ action: 'start', name: $('name').value, nationalId: $('nid').value, city: $('city').value, phone: $('phone').value, experience: $('exp').value }));
   } catch (err) {
     $('loginErr').textContent = err.message;
   }

@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>الأدمن - اختبار الإشراف</title>
-<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Mada:wght@400;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -29,7 +29,7 @@
   </div>
   <p class="err" id="panelErr"></p>
   <div class="scroll"><table>
-    <thead><tr><th>الاسم</th><th>الرقم القومي</th><th>الحالة</th><th>أجاب على</th><th>وقت البدء</th></tr></thead>
+    <thead><tr><th>الاسم</th><th>الرقم القومي</th><th>الحالة</th><th>الدرجة</th><th>الموبايل</th><th>الإقامة</th><th>الخبرة</th><th>الميلاد</th><th>وقت البدء</th></tr></thead>
     <tbody id="list"></tbody>
   </table></div>
 </main>
@@ -38,11 +38,12 @@
   <div class="row"><button class="ghost" id="back">رجوع</button><button id="exportOne">تنزيل إجاباته (CSV)</button><button class="danger" id="reset">مسح المحاولة (إعادة الاختبار)</button></div>
   <h1 id="who"></h1>
   <div class="scroll"><table>
-    <thead><tr><th>#</th><th>القسم</th><th>السؤال</th><th>إجابته</th><th>الحالة</th><th>الثواني</th></tr></thead>
+    <thead><tr><th>#</th><th>القسم</th><th>السؤال</th><th>إجابته</th><th>الصحيحة</th><th>النتيجة</th><th>الثواني</th></tr></thead>
     <tbody id="answers"></tbody>
   </table></div>
 </main>
 
+<script src="scene.js"></script>
 <script src="config.js"></script>
 <script src="api.js"></script>
 <script>
@@ -64,7 +65,7 @@ function draw() {
   const finished = list.filter(s => s.status === 'انتهى').length;
   $('stats').textContent = `الإجمالي: ${list.length} — خلصوا: ${finished} — جاري: ${list.length - finished}`;
   $('list').replaceChildren(...list.filter(s => s.name.includes(term) || s.id.includes(term)).map(s => {
-    const row = tr([s.name, s.id, s.status, `${s.answered} / ${s.total}`, date(s.start)]);
+    const row = tr([s.name, s.id, s.status, `${s.score} / ${s.total}`, s.phone, s.city, s.experience, s.birth, date(s.start)]);
     row.className = 'click';
     row.onclick = () => open(s);
     return row;
@@ -76,10 +77,10 @@ async function open(s) {
     const { answers } = await api({ action: 'adminDetails', password, id: s.id });
     current = s;
     currentAnswers = answers;
-    $('who').textContent = `${s.name} — أجاب على ${s.answered} من ${s.total}`;
+    $('who').textContent = `${s.name} — ${s.score} / ${s.total} في الاختياري`;
     $('answers').replaceChildren(...answers.map(a => {
-      const row = tr([a.n, a.section, a.question, a.answer, a.status, a.seconds]);
-      row.children[4].className = a.status === 'أجاب' ? 'good' : 'bad';
+      const row = tr([a.n, a.section, a.question, a.answer, a.correct, a.result, a.seconds]);
+      row.children[5].className = a.result === 'صح' ? 'good' : a.result === 'مقالي' ? '' : 'bad';
       return row;
     }));
     show('details');
@@ -108,11 +109,11 @@ function download(name, rows) {
   a.click();
 }
 $('export').onclick = () => download('نتائج الإشراف.csv',
-  [['الاسم', 'الرقم القومي', 'الحالة', 'أجاب على', 'من', 'وقت البدء']]
-    .concat(list.map(s => [s.name, `\t${s.id}`, s.status, s.answered, s.total, date(s.start)])));
+  [['الاسم', 'الرقم القومي', 'الحالة', 'الدرجة', 'من', 'الموبايل', 'الإقامة', 'الخبرة', 'الميلاد', 'وقت البدء']]
+    .concat(list.map(s => [s.name, `\t${s.id}`, s.status, s.score, s.total, `\t${s.phone}`, s.city, s.experience, s.birth, date(s.start)])));
 $('exportOne').onclick = () => download(`إجابات ${current.name}.csv`,
-  [['#', 'القسم', 'السؤال', 'إجابته', 'الحالة', 'الثواني']]
-    .concat(currentAnswers.map(a => [a.n, a.section, a.question, /^[=+\-@]/.test(a.answer) ? `'${a.answer}` : a.answer, a.status, a.seconds])));
+  [['#', 'القسم', 'السؤال', 'إجابته', 'الصحيحة', 'النتيجة', 'الثواني']]
+    .concat(currentAnswers.map(a => [a.n, a.section, a.question, /^[=+\-@]/.test(a.answer) ? `'${a.answer}` : a.answer, a.correct, a.result, a.seconds])));
 </script>
 </body>
 </html>
