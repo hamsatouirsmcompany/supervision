@@ -134,6 +134,18 @@ h2{margin:28px 0 0;font-size:1.2rem}
 .barcode{height:34px;margin:6px 14px 10px;background:repeating-linear-gradient(90deg,#14233b 0 2px,transparent 2px 5px,#14233b 5px 9px,transparent 9px 11px)}
 .agree{display:flex;gap:8px;align-items:flex-start;font-weight:400}
 .agree input{width:20px;height:20px;flex:none;accent-color:#24418c}
+.terms{margin-top:18px}
+.terms h2{margin:0 0 10px;text-align:center;color:#24418c;font-size:1.1rem}
+.terms ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.terms li{display:flex;gap:12px;align-items:center;padding:10px 12px;border-radius:12px;background:#f4f7fd;border-right:4px solid #24418c;animation:slide .4s ease both}
+.terms li:nth-child(2){animation-delay:.08s}.terms li:nth-child(3){animation-delay:.16s}.terms li:nth-child(4){animation-delay:.24s}.terms li:nth-child(5){animation-delay:.32s}
+.terms li>span{font-size:1.5rem}
+.terms b{color:#24418c}
+.terms p{margin:2px 0 0;font-size:.86rem;color:#5b6b83;line-height:1.6}
+.terms li.star-term{background:linear-gradient(110deg,#fff3bf 30%,#fffbe8 50%,#fff3bf 70%);background-size:250% 100%;border-right-color:#facb12;animation:slide .4s ease .32s both,shine 3s linear infinite}
+.agree b{color:#24418c}
+.agree span{flex:1}
+@keyframes shine{to{background-position:-250% 0}}
 .hint{text-align:center;color:#5b6b83;font-size:.85rem;margin:6px 0 0}
 @keyframes flip{from{opacity:0;transform:perspective(700px) rotateX(-70deg)}}
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important;animation-delay:0s!important;animation-iteration-count:1!important;transition:none!important}}
