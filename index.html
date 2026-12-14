@@ -8,8 +8,6 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<div id="splash" aria-hidden="true"><div class="logo big"><img class="arch" src="logo-arch.png" alt="همسة للسياحة"><img class="word" src="logo-text.png" alt=""></div></div>
-
 <main class="card" id="login">
   <div class="logo"><img class="arch" src="logo-arch.png" alt="همسة للسياحة"><img class="word" src="logo-text.png" alt=""></div>
   <h1>اختبار الإشراف</h1>
@@ -77,7 +75,6 @@
 <script src="config.js"></script>
 <script src="api.js"></script>
 <script>
-setTimeout(() => $('splash').remove(), 2200);
 let state = null, choice = 0, ticker = null, sending = false;
 
 function show(id) { ['login', 'exam', 'done'].forEach(s => $(s).classList.toggle('hidden', s !== id)); }
@@ -142,16 +139,20 @@ $('loginForm').onsubmit = async e => {
   if (problem) return;
   if (step < 2) return go(step + 1);
   $('startBtn').disabled = true;
+  $('startBtn').textContent = 'جاري التحميل...';
   try {
     render(await api({ action: 'start', name: $('name').value, nationalId: $('nid').value, city: $('city').value, phone: $('phone').value, experience: $('exp').value }));
   } catch (err) {
     $('loginErr').textContent = err.message;
   }
   $('startBtn').disabled = false;
+  $('startBtn').textContent = 'ابدأ الرحلة ✈';
 };
 
 function render(q) {
   clearInterval(ticker);
+  // الخلفية بتقف أثناء الاختبار علشان الموبايل مايتقلش
+  document.body.classList.toggle('calm', !q.done);
   if (q.done) return show('done');
   state = q; choice = 0;
   show('exam');
@@ -199,6 +200,7 @@ async function send() {
   clearInterval(ticker);
   $('answer').readOnly = true;
   $('nextBtn').disabled = true;
+  $('nextBtn').textContent = 'جاري الحفظ...';
   $('examErr').textContent = '';
   try {
     const q = await api({ action: 'answer', token: state.token, index: state.index, choice, text: $('answer').value });
