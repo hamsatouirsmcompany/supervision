@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>الأدمن - اختبار الإشراف</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main class="card" id="login">
+  <h1>لوحة الأدمن</h1>
+  <form id="loginForm">
+    <label for="pass">كلمة السر</label>
+    <input id="pass" type="password" required>
+    <button class="block">دخول</button>
+  </form>
+  <p class="err" id="loginErr"></p>
+</main>
+
+<main class="card wide hidden" id="panel">
+  <h1>المشرفين</h1>
+  <p class="sub" id="stats"></p>
+  <div class="row">
+    <input id="search" placeholder="بحث بالاسم أو الرقم القومي" style="flex:1;min-width:200px">
+    <button class="ghost" id="refresh">تحديث</button>
+    <button id="export">تنزيل Excel (CSV)</button>
+  </div>
+  <p class="err" id="panelErr"></p>
+  <div class="scroll"><table>
+    <thead><tr><th>الاسم</th><th>الرقم القومي</th><th>الحالة</th><th>أجاب على</th><th>وقت البدء</th></tr></thead>
+    <tbody id="list"></tbody>
+  </table></div>
+</main>
+
+<main class="card wide hidden" id="details">
+  <div class="row"><button class="ghost" id="back">رجوع</button><button id="exportOne">تنزيل إجاباته (CSV)</button><button class="danger" id="reset">مسح المحاولة (إعادة الاختبار)</button></div>
+  <h1 id="who"></h1>
+  <div class="scroll"><table>
+    <thead><tr><th>#</th><th>القسم</th><th>السؤال</th><th>إجابته</th><th>الحالة</th><th>الثواني</th></tr></thead>
+    <tbody id="answers"></tbody>
+  </table></div>
+</main>
+
+<script src="config.js"></script>
+<script src="api.js"></script>
+<script>
+let password = '', list = [], current = null, currentAnswers = [];
+function show(id) { ['login', 'panel', 'details'].forEach(s => $(s).classList.toggle('hidden', s !== id)); }
+function tr(cells) {
+  const row = document.createElement('tr');
+  cells.forEach(c => { const td = document.createElement('td'); td.textContent = c ?? ''; row.append(td); });
+  return row;
+}
+const date = d => d ? new Date(d).toLocaleString('ar-EG') : '';
+
+async function load() {
+  list = (await api({ action: 'adminList', password })).list;
+  draw();
+}
+function draw() {
+  const term = $('search').value.trim();
+  const finished = list.filter(s => s.status === 'انتهى').length;
+  $('stats').textContent = `الإجمالي: ${list.length} — خلصوا: ${finished} — جاري: ${list.length - finished}`;
+  $('list').replaceChildren(...list.filter(s => s.name.includes(term) || s.id.includes(term)).map(s => {
+    const row = tr([s.name, s.id, s.status, `${s.answered} / ${s.total}`, date(s.start)]);
+    row.className = 'click';
+    row.onclick = () => open(s);
+    return row;
+  }));
+}
+async function open(s) {
+  $('panelErr').textContent = '';
+  try {
+    const { answers } = await api({ action: 'adminDetails', password, id: s.id });
+    current = s;
+    currentAnswers = answers;
+    $('who').textContent = `${s.name} — أجاب على ${s.answered} من ${s.total}`;
+    $('answers').replaceChildren(...answers.map(a => {
+      const row = tr([a.n, a.section, a.question, a.answer, a.status, a.seconds]);
+      row.children[4].className = a.status === 'أجاب' ? 'good' : 'bad';
+      return row;
+    }));
+    show('details');
+  } catch (err) { $('panelErr').textContent = err.message; }
+}
+
+$('loginForm').onsubmit = async e => {
+  e.preventDefault();
+  password = $('pass').value;
+  $('loginErr').textContent = '';
+  try { await load(); show('panel'); } catch (err) { $('loginErr').textContent = err.message; }
+};
+$('search').oninput = draw;
+$('refresh').onclick = () => load().catch(e => $('panelErr').textContent = e.message);
+$('back').onclick = () => show('panel');
+$('reset').onclick = async () => {
+  if (!confirm(`هتمسح محاولة ${current.name}. متأكد؟`)) return;
+  try { await api({ action: 'adminReset', password, id: current.id }); await load(); show('panel'); }
+  catch (err) { alert(err.message); }
+};
+function download(name, rows) {
+  const esc = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob(['﻿' + rows.map(r => r.map(esc).join(',')).join('\n')], { type: 'text/csv' }));
+  a.download = name;
+  a.click();
+}
+$('export').onclick = () => download('نتائج الإشراف.csv',
+  [['الاسم', 'الرقم القومي', 'الحالة', 'أجاب على', 'من', 'وقت البدء']]
+    .concat(list.map(s => [s.name, `\t${s.id}`, s.status, s.answered, s.total, date(s.start)])));
+$('exportOne').onclick = () => download(`إجابات ${current.name}.csv`,
+  [['#', 'القسم', 'السؤال', 'إجابته', 'الحالة', 'الثواني']]
+    .concat(currentAnswers.map(a => [a.n, a.section, a.question, /^[=+\-@]/.test(a.answer) ? `'${a.answer}` : a.answer, a.status, a.seconds])));
+</script>
+</body>
+</html>

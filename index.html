@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>اختبار الإشراف</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main class="card" id="login">
+  <h1>اختبار الإشراف</h1>
+  <p class="sub">سجل بياناتك لبدء الاختبار. كل سؤال له وقت محدد ومفيش رجوع.</p>
+  <form id="loginForm">
+    <label for="name">الاسم ثلاثي بالعربي</label>
+    <input id="name" autocomplete="name" required>
+    <label for="nid">الرقم القومي</label>
+    <input id="nid" inputmode="numeric" maxlength="14" dir="ltr" required>
+    <button class="block" id="startBtn">ابدأ الاختبار</button>
+  </form>
+  <p class="err" id="loginErr"></p>
+</main>
+
+<main class="card hidden" id="exam">
+  <div class="row"><strong id="counter"></strong><div class="timer" id="timer"></div></div>
+  <div class="bar"><i id="progress"></i></div>
+  <p class="sub" id="section"></p>
+  <p id="question"></p>
+  <textarea id="answer" rows="5" maxlength="2000" placeholder="اكتب إجابتك هنا"></textarea>
+  <div id="options"></div>
+  <button class="block" id="nextBtn">التالي</button>
+  <p class="err" id="examErr"></p>
+</main>
+
+<main class="card hidden" id="done">
+  <h1>تم إنهاء الاختبار ✅</h1>
+  <p class="sub">شكراً، تم تسجيل إجاباتك.</p>
+</main>
+
+<script src="config.js"></script>
+<script src="api.js"></script>
+<script>
+let state = null, choice = 0, ticker = null, sending = false;
+
+function show(id) { ['login', 'exam', 'done'].forEach(s => $(s).classList.toggle('hidden', s !== id)); }
+
+$('loginForm').onsubmit = async e => {
+  e.preventDefault();
+  $('loginErr').textContent = '';
+  $('startBtn').disabled = true;
+  try {
+    render(await api({ action: 'start', name: $('name').value, nationalId: $('nid').value }));
+  } catch (err) {
+    $('loginErr').textContent = err.message;
+  }
+  $('startBtn').disabled = false;
+};
+
+function render(q) {
+  clearInterval(ticker);
+  if (q.done) return show('done');
+  state = q; choice = 0;
+  show('exam');
+  $('examErr').textContent = '';
+  $('counter').textContent = `سؤال ${q.index + 1} من ${q.total}`;
+  $('progress').style.width = `${(q.index / q.total) * 100}%`;
+  $('section').textContent = q.section;
+  $('question').textContent = q.question;
+  $('answer').value = '';
+  $('answer').readOnly = false;
+  $('answer').classList.toggle('hidden', q.options.length > 0);
+  $('options').replaceChildren(...q.options.map((text, i) => {
+    const b = document.createElement('button');
+    b.className = 'opt';
+    b.textContent = text;
+    b.onclick = () => {
+      if (sending) return;
+      choice = i + 1;
+      document.querySelectorAll('.opt').forEach(o => o.classList.toggle('sel', o === b));
+    };
+    return b;
+  }));
+  $('nextBtn').disabled = false;
+  $('nextBtn').textContent = 'التالي';
+
+  const end = Date.now() + q.seconds * 1000;
+  const tick = () => {
+    const left = Math.max(0, Math.ceil((end - Date.now()) / 1000));
+    $('timer').textContent = left;
+    $('timer').classList.toggle('low', left <= 3);
+    if (left === 0) { clearInterval(ticker); send(); }
+  };
+  if (!q.options.length) $('answer').focus();
+  tick();
+  ticker = setInterval(tick, 200);
+}
+
+async function send() {
+  if (sending) return;
+  sending = true;
+  clearInterval(ticker);
+  $('answer').readOnly = true;
+  $('nextBtn').disabled = true;
+  $('examErr').textContent = '';
+  try {
+    const q = await api({ action: 'answer', token: state.token, index: state.index, choice, text: $('answer').value });
+    sending = false;
+    render(q);
+  } catch (err) {
+    sending = false;
+    $('examErr').textContent = err.message;
+    $('nextBtn').disabled = false;
+    $('nextBtn').textContent = 'إعادة المحاولة';
+  }
+}
+$('nextBtn').onclick = send;
+</script>
+</body>
+</html>
